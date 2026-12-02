@@ -67,10 +67,17 @@ services:
       KEYCLOAK_JWKS_URI: ${KEYCLOAK_JWKS_URI:-http://keycloak:8080/realms/aegis-ops/protocol/openid-connect/certs}
       EVIDENCE_STORAGE_PATH: /data/evidence
       EVIDENCE_MAX_BYTES: ${EVIDENCE_MAX_BYTES:-15728640}
+      EXPORT_STORAGE_PATH: /data/exports
+      API_PUBLIC_URL: ${API_PUBLIC_URL:-http://localhost:4000}
+      SMTP_HOST: ${SMTP_HOST:-mailhog}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_FROM: ${SMTP_FROM:-Aegis Ops <reminders@aegis-ops.local>}
+      SMTP_ENABLED: ${SMTP_ENABLED:-true}
     ports:
       - "${API_PORT:-4000}:4000"
     volumes:
       - evidence_data:/data/evidence
+      - export_data:/data/exports
     depends_on:
       postgres:
         condition: service_healthy
@@ -118,3 +125,4 @@ services:
 volumes:
   postgres_data:
   evidence_data:
+  export_data:
