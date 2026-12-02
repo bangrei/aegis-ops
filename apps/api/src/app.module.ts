@@ -12,6 +12,7 @@ import { UsersModule } from "./users/users.module";
 import { ExportsModule } from "./exports/exports.module";
 import { VendorsModule } from "./vendors/vendors.module";
 import { RemindersModule } from "./reminders/reminders.module";
+import { BillingModule } from "./billing/billing.module";
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { RemindersModule } from "./reminders/reminders.module";
     ExportsModule,
     VendorsModule,
     RemindersModule,
+    BillingModule,
   ],
   controllers: [HealthController],
   providers: [HealthService],

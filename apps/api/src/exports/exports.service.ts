@@ -7,6 +7,7 @@ import { createReadStream } from "fs";
 import { randomBytes, randomUUID } from "crypto";
 import { DbService } from "../db/db.service";
 import type { TenantContext } from "../auth/tenant-user";
+import { EntitlementsService } from "../billing/entitlements.service";
 import { absoluteExportPath } from "./export.storage";
 import { buildAuditZip } from "./export.builder";
 
@@ -14,7 +15,10 @@ const DOWNLOAD_TTL_MS = 24 * 60 * 60 * 1000;
 
 @Injectable()
 export class ExportsService {
-  constructor(private readonly db: DbService) {}
+  constructor(
+    private readonly db: DbService,
+    private readonly entitlements: EntitlementsService,
+  ) {}
 
   private publicApiBase(): string {
     return process.env.API_PUBLIC_URL ?? "http://localhost:4000";
@@ -97,6 +101,7 @@ export class ExportsService {
   ): Promise<{ export: ReturnType<ExportsService["mapRow"]>; exportId: string }> {
     const exportId = randomUUID();
     const frameworkCode = body.frameworkCode?.trim() || null;
+    await this.entitlements.assertMultiFrameworkExport(ctx, frameworkCode);
 
     await this.db.withTenant(ctx.tenantId, async (client) => {
       if (frameworkCode) {

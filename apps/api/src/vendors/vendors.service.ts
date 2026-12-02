@@ -6,6 +6,7 @@ import {
 import { randomUUID } from "crypto";
 import { DbService } from "../db/db.service";
 import type { TenantContext } from "../auth/tenant-user";
+import { EntitlementsService } from "../billing/entitlements.service";
 
 const VENDOR_STATUSES = new Set([
   "prospect",
@@ -16,7 +17,10 @@ const VENDOR_STATUSES = new Set([
 
 @Injectable()
 export class VendorsService {
-  constructor(private readonly db: DbService) {}
+  constructor(
+    private readonly db: DbService,
+    private readonly entitlements: EntitlementsService,
+  ) {}
 
   private mapRow(v: {
     id: string;
@@ -128,6 +132,7 @@ export class VendorsService {
     const id = randomUUID();
 
     await this.db.withTenant(ctx.tenantId, async (client) => {
+      await this.entitlements.assertCanCreateVendor(ctx, client);
       await client.query(
         `INSERT INTO vendors (
            id, tenant_id, name, status, contact_email, website, notes,

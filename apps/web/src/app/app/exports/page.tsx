@@ -33,7 +33,8 @@ function ExportsPanel() {
   const [message, setMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [frameworkCode, setFrameworkCode] = useState("");
+  // Default to a single framework — cross-framework ZIP needs Growth entitlements
+  const [frameworkCode, setFrameworkCode] = useState("GDPR");
   const [sweeping, setSweeping] = useState(false);
 
   const refresh = useCallback(async () => {
@@ -138,16 +139,20 @@ function ExportsPanel() {
         <form className="panel" onSubmit={onCreate}>
           <h2>New audit export</h2>
           <label>
-            Framework filter (optional)
+            Framework filter
             <select
               value={frameworkCode}
               onChange={(e) => setFrameworkCode(e.target.value)}
             >
-              <option value="">All frameworks</option>
               <option value="GDPR">GDPR</option>
               <option value="ISO27001">ISO27001</option>
+              <option value="">All frameworks (Growth)</option>
             </select>
           </label>
+          <p className="muted">
+            Free/Starter plans must pick one framework. Growth unlocks
+            cross-framework packs on Billing.
+          </p>
           <button className="btn btn-primary" type="submit" disabled={submitting}>
             {submitting ? "Queuing…" : "Queue ZIP export"}
           </button>
