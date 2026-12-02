@@ -9,10 +9,10 @@ Monorepo for **Aegis Ops** — the operating system for SME compliance evidence 
 | Web | Next.js App Router + NextAuth (Keycloak OIDC) |
 | API | NestJS + Passport JWT (JWKS) |
 | DB | PostgreSQL 16 with `tenant_id` + RLS policies |
-| Jobs | Redis + BullMQ (`audit-export` sample queue) |
-| Files | Local/volume evidence store (SHA-256 + retention metadata) |
+| Jobs | Redis + BullMQ (`audit-export`, `reminders`) |
+| Files | Local/volume evidence + export stores (SHA-256) |
 | IdP | Keycloak realm `aegis-ops` (Compose import) |
-| Local mail | Mailhog |
+| Local mail | Mailhog (overdue reminder stubs) |
 
 ## Quick start
 
@@ -21,7 +21,7 @@ cp .env.example .env
 docker compose up --build -d
 ```
 
-If you already had a Postgres volume from Phase 1, recreate it so `db/init/003_controls_evidence.sql` runs:
+If you already had a Postgres volume from earlier phases, recreate it so `db/init/004_exports_vendors.sql` runs:
 
 ```bash
 docker compose down -v
@@ -56,39 +56,64 @@ Realm users map to seed tenant `acme` via the `tenant_id` user attribute.
 
 On first DB init, `db/init/003_controls_evidence.sql` loads for tenant `acme`:
 
-- **GDPR** — 10 practical controls (lawful basis, RoPA, rights, breach, DPIA, …)
-- **ISO27001** — 10 ISO-mapped info-sec controls (policies, access, backup, logging, …)
-
-A couple of controls are pre-marked overdue / in progress for the coverage dashboard.
+- **GDPR** — 10 practical controls
+- **ISO27001** — 10 ISO-mapped info-sec controls
 
 ### Workspace UI
 
 1. Sign in at http://localhost:3000/login (`admin` / `admin`).
-2. Open **Coverage** (`/app`) — % complete, overdue count, per-framework bars.
-3. **Controls** (`/app/controls`) — filter by framework/status; open a control.
-4. On a control: assign **owner**, **status**, **due date**; upload **evidence** file.
-5. **Evidence** (`/app/evidence`) — library upload with retention policy + optional control link; download via API.
+2. **Coverage** (`/app`) — % complete, overdue, per-framework bars.
+3. **Controls** (`/app/controls`) — filter, assign owner/status/due, upload evidence.
+4. **Evidence** (`/app/evidence`) — library upload with retention + SHA-256.
 
-Auditors (`auditor` / `auditor`) can read; writes return 403.
+Auditors can read; writes return 403.
 
-### API (JWT required)
+## Audit export & vendors (Phase 3)
 
-All routes below need `Authorization: Bearer <Keycloak access token>` (audience `aegis-ops-api`).
+### Audit ZIP export
+
+1. Open **Exports** (`/app/exports`).
+2. Queue a ZIP (optional GDPR / ISO27001 filter).
+3. BullMQ worker builds the pack under `EXPORT_STORAGE_PATH`:
+   - `manifest.json` — tenant, controls, evidence metadata
+   - `controls.tsv` / `hashes.tsv` — tabular control + SHA-256 index
+   - `evidence/<id>/…` — file blobs linked to controls
+4. When status is `ready`, use the **signed download URL** (token, 24h TTL) or JWT `GET /exports/:id/download`.
+5. Job rows live in `audit_exports`.
+
+### Vendors (light)
+
+1. **Vendors** (`/app/vendors`) — CRUD register with status (`prospect` / `active` / `review` / `offboarded`).
+2. Attach questionnaire URL + link existing evidence artifacts.
+3. Seed includes CloudHost EU + PayRail Billing for `acme`.
+
+### Overdue reminders (stub)
+
+- Hourly BullMQ sweep on API boot; manual **Run reminder sweep** on Exports page.
+- Creates `reminders` rows; emails owner via SMTP when set (Mailhog locally), otherwise logs.
+- `SMTP_ENABLED=false` forces log-only channel.
+
+### API (JWT required unless noted)
 
 | Method | Path | Notes |
 |--------|------|-------|
 | `GET` | `/me` | Upsert local user + tenant |
-| `GET` | `/users` | Tenant members (owner picker) |
-| `GET` | `/controls` | `?framework=GDPR&status=open` |
-| `GET` | `/controls/:id` | Detail + linked evidence |
-| `PATCH` | `/controls/:id` | `{ ownerUserId, status, dueAt }` |
-| `GET` | `/evidence` | `?controlId=` |
-| `POST` | `/evidence/upload` | multipart: `file`, `title`, `controlId`, `retentionPolicy`, `legalHold` |
-| `POST` | `/evidence` | JSON link/note evidence |
-| `GET` | `/evidence/:id/download` | Stream stored file |
-| `GET` | `/dashboard/coverage` | `%` complete + overdue |
-
-Upload stores the blob under `EVIDENCE_STORAGE_PATH` (`/data/evidence` in Compose), computes **SHA-256**, and sets `retained_until` from retention policy (`1y`/`3y`/`7y`/`10y`/`indefinite`).
+| `GET` | `/users` | Tenant members |
+| `GET` | `/controls` | `?framework=&status=` |
+| `GET`/`PATCH` | `/controls/:id` | Detail / assign |
+| `GET`/`POST` | `/evidence` | List / link-or-note |
+| `POST` | `/evidence/upload` | multipart file |
+| `GET` | `/evidence/:id/download` | Stream file |
+| `GET` | `/dashboard/coverage` | Coverage summary |
+| `GET`/`POST` | `/exports` | List / enqueue ZIP |
+| `GET` | `/exports/:id` | Export job status |
+| `GET` | `/exports/:id/download` | JWT download |
+| `GET` | `/exports/download?token=` | **Signed URL** (no JWT) |
+| `GET`/`POST`/`PATCH`/`DELETE` | `/vendors` | Vendor CRUD |
+| `POST`/`DELETE` | `/vendors/:id/evidence` | Attach / detach evidence |
+| `GET` | `/reminders` | Recent reminder stubs |
+| `POST` | `/reminders/sweep` | Queue overdue sweep |
+| `POST` | `/jobs/audit-export` | Compat enqueue (same as `POST /exports`) |
 
 ### Smoke checks
 
@@ -98,8 +123,11 @@ curl -s http://localhost:3000/api/health
 
 # After browser login, copy the access token:
 curl -s -H "Authorization: Bearer $ACCESS_TOKEN" http://localhost:4000/me
-curl -s -H "Authorization: Bearer $ACCESS_TOKEN" http://localhost:4000/dashboard/coverage
-curl -s -H "Authorization: Bearer $ACCESS_TOKEN" http://localhost:4000/controls | head
+curl -s -H "Authorization: Bearer $ACCESS_TOKEN" http://localhost:4000/exports
+curl -s -X POST -H "Authorization: Bearer $ACCESS_TOKEN" \
+  -H "Content-Type: application/json" -d '{}' \
+  http://localhost:4000/exports
+curl -s -H "Authorization: Bearer $ACCESS_TOKEN" http://localhost:4000/vendors
 ```
 
 Without Docker on this machine:
@@ -114,9 +142,9 @@ npm run build -w @aegis-ops/web
 ## Repo layout
 
 ```
-apps/web          Next.js UI (login, coverage, controls, evidence)
-apps/api          NestJS API (JWT, controls, evidence, dashboard)
-db/init           Schema + RLS + GDPR/ISO seed (001–003)
+apps/web          Next.js UI (coverage, controls, evidence, vendors, exports)
+apps/api          NestJS API (JWT, domain, BullMQ workers)
+db/init           Schema + RLS + seeds (001–004)
 infra/keycloak    Realm export (aegis-ops)
 packages/shared   Shared types
 ```
@@ -127,13 +155,13 @@ packages/shared   Shared types
 npm install
 docker compose up -d postgres redis keycloak mailhog
 # unset KEYCLOAK_INTERNAL_URL (or set it equal to KEYCLOAK_ISSUER) for host Node
-# EVIDENCE_STORAGE_PATH=./.data/evidence
+# EVIDENCE_STORAGE_PATH=./.data/evidence EXPORT_STORAGE_PATH=./.data/exports
 npm run dev:api
 npm run dev:web
 ```
 
 ## What’s in / out of scope
 
-**Included:** Keycloak OIDC, JWT `/me`, GDPR + ISO control pack, control assignment, evidence upload + hash + retention, coverage dashboard, RLS `tenant_id` migrations, Compose evidence volume.
+**Included:** Keycloak OIDC, JWT APIs, GDPR + ISO pack, evidence upload + hash, coverage, async audit ZIP export, vendor register, overdue reminder stubs (Mailhog), Compose volumes.
 
-**Later:** audit ZIP export, vendors, Stripe, AI agents, full GRC.
+**Later:** Stripe billing, AI agents, full GRC, Drive/SharePoint integrations.

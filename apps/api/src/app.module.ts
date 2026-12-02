@@ -9,17 +9,23 @@ import { ControlsModule } from "./controls/controls.module";
 import { EvidenceModule } from "./evidence/evidence.module";
 import { DashboardModule } from "./dashboard/dashboard.module";
 import { UsersModule } from "./users/users.module";
+import { ExportsModule } from "./exports/exports.module";
+import { VendorsModule } from "./vendors/vendors.module";
+import { RemindersModule } from "./reminders/reminders.module";
 
 @Module({
   imports: [
     DbModule,
     AuthModule,
-    JobsModule,
     MeModule,
+    JobsModule,
     ControlsModule,
     EvidenceModule,
     DashboardModule,
     UsersModule,
+    ExportsModule,
+    VendorsModule,
+    RemindersModule,
   ],
   controllers: [HealthController],
   providers: [HealthService],

@@ -9,6 +9,8 @@ const NAV = [
   { href: "/app", label: "Coverage", exact: true },
   { href: "/app/controls", label: "Controls" },
   { href: "/app/evidence", label: "Evidence" },
+  { href: "/app/vendors", label: "Vendors" },
+  { href: "/app/exports", label: "Exports" },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
