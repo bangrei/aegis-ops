@@ -6,6 +6,9 @@ declare global {
       sub: string;
       email?: string;
       username?: string;
+      name?: string;
+      givenName?: string;
+      familyName?: string;
       roles: string[];
       tenantId?: string;
     }

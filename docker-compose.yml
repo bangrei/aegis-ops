@@ -89,6 +89,7 @@ services:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000}
         NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:3000}
         KEYCLOAK_ISSUER: ${KEYCLOAK_ISSUER:-http://localhost:8080/realms/aegis-ops}
+        KEYCLOAK_INTERNAL_URL: ${KEYCLOAK_INTERNAL_URL:-http://keycloak:8080/realms/aegis-ops}
         KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-aegis-ops-web}
         KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:-aegis-ops-web-secret}
         NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-change-me-in-production-use-openssl-rand}
@@ -99,6 +100,7 @@ services:
       KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-aegis-ops-web}
       KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:-aegis-ops-web-secret}
       KEYCLOAK_ISSUER: ${KEYCLOAK_ISSUER:-http://localhost:8080/realms/aegis-ops}
+      KEYCLOAK_INTERNAL_URL: ${KEYCLOAK_INTERNAL_URL:-http://keycloak:8080/realms/aegis-ops}
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000}
       API_INTERNAL_URL: http://api:4000
     ports:
@@ -106,6 +108,8 @@ services:
     depends_on:
       api:
         condition: service_healthy
+      keycloak:
+        condition: service_started
 
 volumes:
   postgres_data:

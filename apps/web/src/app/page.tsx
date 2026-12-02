@@ -1,13 +1,12 @@
 import Link from "next/link";
+import { AuthNav, SessionPanel } from "@/components/auth-status";
 
 export default function HomePage() {
   return (
     <div className="shell">
       <header className="nav">
         <div className="brand">Aegis Ops</div>
-        <Link className="btn btn-ghost" href="/login">
-          Sign in
-        </Link>
+        <AuthNav />
       </header>
       <main>
         <section className="hero">
@@ -25,14 +24,7 @@ export default function HomePage() {
             </a>
           </div>
         </section>
-        <aside className="panel">
-          <h2>Local scaffold</h2>
-          <p className="mono">
-            {`Web → Keycloak OIDC
-API → NestJS + Postgres RLS + BullMQ
-Compose → Postgres · Redis · Keycloak · Mailhog`}
-          </p>
-        </aside>
+        <SessionPanel />
       </main>
     </div>
   );

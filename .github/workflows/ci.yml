@@ -23,3 +23,12 @@ jobs:
         run: npm run typecheck -w @aegis-ops/web
       - name: Build API
         run: npm run build -w @aegis-ops/api
+      - name: Build Web
+        run: npm run build -w @aegis-ops/web
+        env:
+          NEXTAUTH_URL: http://localhost:3000
+          NEXTAUTH_SECRET: ci-build-secret
+          KEYCLOAK_CLIENT_ID: aegis-ops-web
+          KEYCLOAK_CLIENT_SECRET: aegis-ops-web-secret
+          KEYCLOAK_ISSUER: http://localhost:8080/realms/aegis-ops
+          NEXT_PUBLIC_API_URL: http://localhost:4000

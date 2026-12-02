@@ -134,6 +134,22 @@ a {
   white-space: pre-wrap;
 }
 
+.muted {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.error {
+  color: #f0a8a0;
+  font-size: 0.9rem;
+}
+
+.auth-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
 @keyframes rise {
   from {
     opacity: 0;
