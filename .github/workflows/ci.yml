@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "cursor/**"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Install
+        run: npm install
+      - name: Typecheck API
+        run: npm run typecheck -w @aegis-ops/api
+      - name: Typecheck Web
+        run: npm run typecheck -w @aegis-ops/web
+      - name: Build API
+        run: npm run build -w @aegis-ops/api

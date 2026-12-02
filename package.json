@@ -1,0 +1,18 @@
+{
+  "name": "aegis-ops",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev -w @aegis-ops/web",
+    "dev:api": "npm run start:dev -w @aegis-ops/api",
+    "build": "npm run build -w @aegis-ops/api && npm run build -w @aegis-ops/web",
+    "lint": "npm run lint -w @aegis-ops/web --if-present && npm run lint -w @aegis-ops/api --if-present",
+    "typecheck": "npm run typecheck -w @aegis-ops/api --if-present && npm run typecheck -w @aegis-ops/web --if-present"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "realm": "aegis-ops",
+  "enabled": true,
+  "displayName": "Aegis Ops",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "editUsernameAllowed": false,
+  "sslRequired": "external",
+  "roles": {
+    "realm": [
+      { "name": "owner", "description": "Tenant owner" },
+      { "name": "admin", "description": "Tenant admin" },
+      { "name": "contributor", "description": "Can upload evidence" },
+      { "name": "auditor", "description": "Read-only auditor" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "aegis-ops-web",
+      "name": "Aegis Ops Web",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "aegis-ops-web-secret",
+      "redirectUris": [
+        "http://localhost:3000/*",
+        "http://127.0.0.1:3000/*"
+      ],
+      "webOrigins": [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000"
+      ],
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "protocol": "openid-connect",
+      "fullScopeAllowed": true,
+      "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "profile",
+        "roles",
+        "email"
+      ],
+      "optionalClientScopes": [
+        "address",
+        "phone",
+        "offline_access"
+      ]
+    },
+    {
+      "clientId": "aegis-ops-api",
+      "name": "Aegis Ops API",
+      "enabled": true,
+      "publicClient": true,
+      "bearerOnly": true,
+      "protocol": "openid-connect"
+    }
+  ],
+  "users": [
+    {
+      "username": "admin",
+      "enabled": true,
+      "email": "admin@acme.example",
+      "emailVerified": true,
+      "firstName": "Ada",
+      "lastName": "Admin",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "admin",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["owner", "admin"]
+    },
+    {
+      "username": "auditor",
+      "enabled": true,
+      "email": "auditor@acme.example",
+      "emailVerified": true,
+      "firstName": "Avery",
+      "lastName": "Auditor",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "auditor",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["auditor"]
+    }
+  ]
+}
