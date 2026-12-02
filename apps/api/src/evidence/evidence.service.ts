@@ -6,6 +6,7 @@ import {
 import { createReadStream } from "fs";
 import { DbService } from "../db/db.service";
 import type { TenantContext } from "../auth/tenant-user";
+import { EntitlementsService } from "../billing/entitlements.service";
 import {
   absoluteEvidencePath,
   retentionUntil,
@@ -18,7 +19,10 @@ const MAX_BYTES = Number(process.env.EVIDENCE_MAX_BYTES ?? 15 * 1024 * 1024);
 
 @Injectable()
 export class EvidenceService {
-  constructor(private readonly db: DbService) {}
+  constructor(
+    private readonly db: DbService,
+    private readonly entitlements: EntitlementsService,
+  ) {}
 
   private mapRow(e: {
     id: string;
@@ -138,6 +142,7 @@ export class EvidenceService {
     const retained = retentionUntil(retentionPolicy);
 
     return this.db.withTenant(ctx.tenantId, async (client) => {
+      await this.entitlements.assertCanCreateEvidence(ctx, client);
       if (opts.controlId) {
         const control = await client.query(
           `SELECT id FROM controls WHERE tenant_id = $1 AND id = $2`,
@@ -226,6 +231,7 @@ export class EvidenceService {
     const evidenceId = randomUUID();
 
     return this.db.withTenant(ctx.tenantId, async (client) => {
+      await this.entitlements.assertCanCreateEvidence(ctx, client);
       if (body.controlId) {
         const control = await client.query(
           `SELECT id FROM controls WHERE tenant_id = $1 AND id = $2`,

@@ -11,6 +11,7 @@ Monorepo for **Aegis Ops** — the operating system for SME compliance evidence 
 | DB | PostgreSQL 16 with `tenant_id` + RLS policies |
 | Jobs | Redis + BullMQ (`audit-export`, `reminders`) |
 | Files | Local/volume evidence + export stores (SHA-256) |
+| Billing | Stripe Checkout + Customer Portal + webhooks |
 | IdP | Keycloak realm `aegis-ops` (Compose import) |
 | Local mail | Mailhog (overdue reminder stubs) |
 
@@ -21,7 +22,7 @@ cp .env.example .env
 docker compose up --build -d
 ```
 
-If you already had a Postgres volume from earlier phases, recreate it so `db/init/004_exports_vendors.sql` runs:
+If you already had a Postgres volume from earlier phases, recreate it so `db/init/005_billing.sql` runs:
 
 ```bash
 docker compose down -v
@@ -73,7 +74,7 @@ Auditors can read; writes return 403.
 ### Audit ZIP export
 
 1. Open **Exports** (`/app/exports`).
-2. Queue a ZIP (optional GDPR / ISO27001 filter).
+2. Queue a ZIP (pick a framework; **All frameworks** needs Growth).
 3. BullMQ worker builds the pack under `EXPORT_STORAGE_PATH`:
    - `manifest.json` — tenant, controls, evidence metadata
    - `controls.tsv` / `hashes.tsv` — tabular control + SHA-256 index
@@ -92,6 +93,44 @@ Auditors can read; writes return 403.
 - Hourly BullMQ sweep on API boot; manual **Run reminder sweep** on Exports page.
 - Creates `reminders` rows; emails owner via SMTP when set (Mailhog locally), otherwise logs.
 - `SMTP_ENABLED=false` forces log-only channel.
+
+## Billing (Phase 4)
+
+Stripe **Starter €149/mo** and **Growth €399/mo** (test mode).
+
+### Configure test keys
+
+1. In [Stripe Dashboard (test mode)](https://dashboard.stripe.com/test/apikeys) copy the secret key into `STRIPE_SECRET_KEY`.
+2. Create two recurring EUR prices (or Products) and paste IDs:
+   - `STRIPE_PRICE_STARTER` → €149 / month
+   - `STRIPE_PRICE_GROWTH` → €399 / month
+3. Set `STRIPE_WEBHOOK_SECRET` from the Stripe CLI listen output (or a Dashboard endpoint secret).
+4. Keep `WEB_PUBLIC_URL=http://localhost:3000` for Checkout return URLs.
+
+### Local webhook forward
+
+```bash
+stripe listen --forward-to localhost:4000/billing/webhook
+# paste the whsec_… value into STRIPE_WEBHOOK_SECRET, restart API
+```
+
+Events handled: `checkout.session.completed`, `customer.subscription.created|updated|deleted`, plus invoice mirror stubs.
+
+### Workspace
+
+1. **Billing** (`/app/billing`) — plan cards, entitlements, Checkout, Customer Portal.
+2. Owner/admin can start Checkout or open the portal; auditors get 403 on those writes.
+3. Webhooks update `tenants.plan` / `subscription_status` / `entitlements` and upsert `subscriptions` (+ `invoices`).
+
+### Light entitlements
+
+| Plan | Multi-framework export | Max vendors | Max evidence |
+|------|------------------------|-------------|--------------|
+| Free (`none`) | No | 10 | 50 |
+| Starter | No | 50 | 500 |
+| Growth | Yes | 200 | 5000 |
+
+Over-limit vendor/evidence creates and cross-framework ZIP return 403 with an upgrade hint.
 
 ### API (JWT required unless noted)
 
@@ -114,6 +153,10 @@ Auditors can read; writes return 403.
 | `GET` | `/reminders` | Recent reminder stubs |
 | `POST` | `/reminders/sweep` | Queue overdue sweep |
 | `POST` | `/jobs/audit-export` | Compat enqueue (same as `POST /exports`) |
+| `GET` | `/billing` | Plan + entitlements + catalog |
+| `POST` | `/billing/checkout` | `{ plan: "starter" \| "growth" }` → Checkout URL |
+| `POST` | `/billing/portal` | Customer Portal URL |
+| `POST` | `/billing/webhook` | **Stripe signature** (no JWT) |
 
 ### Smoke checks
 
@@ -123,10 +166,11 @@ curl -s http://localhost:3000/api/health
 
 # After browser login, copy the access token:
 curl -s -H "Authorization: Bearer $ACCESS_TOKEN" http://localhost:4000/me
-curl -s -H "Authorization: Bearer $ACCESS_TOKEN" http://localhost:4000/exports
+curl -s -H "Authorization: Bearer $ACCESS_TOKEN" http://localhost:4000/billing
 curl -s -X POST -H "Authorization: Bearer $ACCESS_TOKEN" \
-  -H "Content-Type: application/json" -d '{}' \
-  http://localhost:4000/exports
+  -H "Content-Type: application/json" -d '{"plan":"starter"}' \
+  http://localhost:4000/billing/checkout
+curl -s -H "Authorization: Bearer $ACCESS_TOKEN" http://localhost:4000/exports
 curl -s -H "Authorization: Bearer $ACCESS_TOKEN" http://localhost:4000/vendors
 ```
 
@@ -142,9 +186,9 @@ npm run build -w @aegis-ops/web
 ## Repo layout
 
 ```
-apps/web          Next.js UI (coverage, controls, evidence, vendors, exports)
-apps/api          NestJS API (JWT, domain, BullMQ workers)
-db/init           Schema + RLS + seeds (001–004)
+apps/web          Next.js UI (coverage, controls, evidence, vendors, exports, billing)
+apps/api          NestJS API (JWT, domain, BullMQ workers, Stripe)
+db/init           Schema + RLS + seeds (001–005)
 infra/keycloak    Realm export (aegis-ops)
 packages/shared   Shared types
 ```
@@ -158,10 +202,11 @@ docker compose up -d postgres redis keycloak mailhog
 # EVIDENCE_STORAGE_PATH=./.data/evidence EXPORT_STORAGE_PATH=./.data/exports
 npm run dev:api
 npm run dev:web
+# optional: stripe listen --forward-to localhost:4000/billing/webhook
 ```
 
 ## What’s in / out of scope
 
-**Included:** Keycloak OIDC, JWT APIs, GDPR + ISO pack, evidence upload + hash, coverage, async audit ZIP export, vendor register, overdue reminder stubs (Mailhog), Compose volumes.
+**Included:** Keycloak OIDC, JWT APIs, GDPR + ISO pack, evidence upload + hash, coverage, async audit ZIP export, vendor register, overdue reminder stubs (Mailhog), Stripe Starter/Growth Checkout + Portal + webhook entitlements, Compose volumes.
 
-**Later:** Stripe billing, AI agents, full GRC, Drive/SharePoint integrations.
+**Later:** Business tier polish, AI agents, full GRC, Drive/SharePoint integrations, production Stripe account setup.
