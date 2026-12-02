@@ -37,6 +37,9 @@ export function AuthNav() {
 
   return (
     <div className="auth-nav">
+      <Link className="app-nav-link" href="/app">
+        Workspace
+      </Link>
       <span className="muted">{session.user.email ?? session.user.name}</span>
       <a className="btn btn-ghost" href="/api/auth/federated-logout">
         Sign out

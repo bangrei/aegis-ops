@@ -9,10 +9,10 @@ import { authOptions } from "@/lib/auth";
 export default async function LoginPage() {
   const session = await getServerSession(authOptions);
   if (session?.user && !session.error) {
-    redirect("/");
+    redirect("/app");
   }
 
   redirect(
-    `/api/auth/signin/keycloak?callbackUrl=${encodeURIComponent("/")}`,
+    `/api/auth/signin/keycloak?callbackUrl=${encodeURIComponent("/app")}`,
   );
 }
