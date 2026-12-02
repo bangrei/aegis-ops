@@ -65,8 +65,12 @@ services:
       JWT_ISSUER: ${JWT_ISSUER:-http://localhost:8080/realms/aegis-ops}
       JWT_AUDIENCE: ${JWT_AUDIENCE:-aegis-ops-api}
       KEYCLOAK_JWKS_URI: ${KEYCLOAK_JWKS_URI:-http://keycloak:8080/realms/aegis-ops/protocol/openid-connect/certs}
+      EVIDENCE_STORAGE_PATH: /data/evidence
+      EVIDENCE_MAX_BYTES: ${EVIDENCE_MAX_BYTES:-15728640}
     ports:
       - "${API_PORT:-4000}:4000"
+    volumes:
+      - evidence_data:/data/evidence
     depends_on:
       postgres:
         condition: service_healthy
@@ -113,3 +117,4 @@ services:
 
 volumes:
   postgres_data:
+  evidence_data:

@@ -6,7 +6,15 @@ export default function HomePage() {
     <div className="shell">
       <header className="nav">
         <div className="brand">Aegis Ops</div>
-        <AuthNav />
+        <div className="nav-actions">
+          <Link className="app-nav-link" href="/app">
+            Coverage
+          </Link>
+          <Link className="app-nav-link" href="/app/controls">
+            Controls
+          </Link>
+          <AuthNav />
+        </div>
       </header>
       <main>
         <section className="hero">
@@ -16,12 +24,12 @@ export default function HomePage() {
             a full-time GRC team.
           </p>
           <div className="cta-row">
-            <Link className="btn btn-primary" href="/login">
+            <Link className="btn btn-primary" href="/app">
               Open workspace
             </Link>
-            <a className="btn btn-ghost" href="/api/health">
-              System health
-            </a>
+            <Link className="btn btn-ghost" href="/login">
+              Sign in
+            </Link>
           </div>
         </section>
         <SessionPanel />
