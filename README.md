@@ -15,6 +15,10 @@ Monorepo for **Aegis Ops** — the operating system for SME compliance evidence 
 | IdP | Keycloak realm `aegis-ops` (Compose import) |
 | Local mail | Mailhog (overdue reminder stubs) |
 
+## Partner demo
+
+Design-partner walkthrough (Compose up → Keycloak users → controls → evidence → export → vendors → billing, plus known gaps): **[docs/partner-demo.md](./docs/partner-demo.md)**.
+
 ## Quick start
 
 ```bash
@@ -22,7 +26,7 @@ cp .env.example .env
 docker compose up --build -d
 ```
 
-If you already had a Postgres volume from earlier phases, recreate it so `db/init/005_billing.sql` runs:
+If you already had a Postgres volume from earlier phases, recreate it so `db/init` (through `006_demo_pack.sql`) runs:
 
 ```bash
 docker compose down -v
@@ -55,10 +59,12 @@ Realm users map to seed tenant `acme` via the `tenant_id` user attribute.
 
 ### Seed pack
 
-On first DB init, `db/init/003_controls_evidence.sql` loads for tenant `acme`:
+On first DB init, `db/init/003_controls_evidence.sql` + `006_demo_pack.sql` load for tenant `acme`:
 
-- **GDPR** — 10 practical controls
+- **GDPR** — 10 practical controls (GDPR-03 seeded `done` with sample privacy-notice evidence)
 - **ISO27001** — 10 ISO-mapped info-sec controls
+- Overdue + in-progress controls for dashboard realism
+- Vendors CloudHost EU + PayRail Billing (see Phase 3)
 
 ### Workspace UI
 
@@ -188,8 +194,10 @@ npm run build -w @aegis-ops/web
 ```
 apps/web          Next.js UI (coverage, controls, evidence, vendors, exports, billing)
 apps/api          NestJS API (JWT, domain, BullMQ workers, Stripe)
-db/init           Schema + RLS + seeds (001–005)
+db/init           Schema + RLS + seeds (001–006)
+docs              Partner demo runbook
 infra/keycloak    Realm export (aegis-ops)
+infra/demo-evidence  Sample privacy-notice blob (mirrored by API bootstrap)
 packages/shared   Shared types
 ```
 
@@ -207,6 +215,6 @@ npm run dev:web
 
 ## What’s in / out of scope
 
-**Included:** Keycloak OIDC, JWT APIs, GDPR + ISO pack, evidence upload + hash, coverage, async audit ZIP export, vendor register, overdue reminder stubs (Mailhog), Stripe Starter/Growth Checkout + Portal + webhook entitlements, Compose volumes.
+**Included:** Keycloak OIDC, JWT APIs, GDPR + ISO pack, evidence upload + hash, coverage, async audit ZIP export, vendor register, overdue reminder stubs (Mailhog), Stripe Starter/Growth Checkout + Portal + webhook entitlements, Compose volumes, partner demo runbook + richer Acme seed.
 
-**Later:** Business tier polish, AI agents, full GRC, Drive/SharePoint integrations, production Stripe account setup.
+**Later:** Business tier polish, AI agents, full GRC, Drive/SharePoint integrations, production Stripe account setup, live partner outreach.
