@@ -73,8 +73,56 @@ function CoverageDashboard() {
       {error && <p className="error">{error}</p>}
       {!coverage && !error && <p className="muted">Loading coverage…</p>}
 
-      {coverage && (
+      {coverage && coverage.total === 0 && (
+        <section className="panel notice" aria-label="Empty workspace">
+          <h2>Start demo pack</h2>
+          <p className="lede">
+            No controls yet for this tenant. Fresh Compose volumes seed GDPR +
+            ISO packs plus sample evidence for Acme. Recreate Postgres if the
+            init scripts never ran:
+          </p>
+          <pre className="mono">docker compose down -v && docker compose up --build -d</pre>
+          <p className="muted">
+            Partner walkthrough: see{" "}
+            <span className="mono">docs/partner-demo.md</span> in the repo.
+          </p>
+        </section>
+      )}
+
+      {coverage && coverage.total > 0 && (
         <>
+          <section className="panel notice demo-pack" aria-label="Demo pack">
+            <h2>Demo pack ready</h2>
+            <p className="lede">
+              Seeded Acme workspace: GDPR + ISO controls, one completed control
+              with privacy-notice evidence, and sample vendors. Walk controls →
+              evidence → export → vendors → billing (Stripe test mode).
+            </p>
+            <p className="muted">
+              Script: <span className="mono">docs/partner-demo.md</span>
+              {" · "}
+              <Link className="table-link" href="/app/controls">
+                Controls
+              </Link>
+              {" · "}
+              <Link className="table-link" href="/app/evidence">
+                Evidence
+              </Link>
+              {" · "}
+              <Link className="table-link" href="/app/exports">
+                Exports
+              </Link>
+              {" · "}
+              <Link className="table-link" href="/app/vendors">
+                Vendors
+              </Link>
+              {" · "}
+              <Link className="table-link" href="/app/billing">
+                Billing
+              </Link>
+            </p>
+          </section>
+
           <section className="metric-row" aria-label="Coverage summary">
             <article className="metric">
               <p className="metric-label">Complete</p>

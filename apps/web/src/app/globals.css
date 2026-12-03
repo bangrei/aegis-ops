@@ -563,12 +563,26 @@ a {
   max-width: none;
 }
 
+.panel.notice.demo-pack {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  background: color-mix(in srgb, var(--accent-soft) 55%, var(--bg-elevated));
+  margin-bottom: 1.25rem;
+}
+
+.panel.notice h2 {
+  margin-top: 0;
+}
+
 .panel.notice pre {
   margin: 0.75rem 0 0;
   padding: 0.75rem 0.9rem;
   border-radius: 0.5rem;
   background: rgba(0, 0, 0, 0.28);
   overflow-x: auto;
+}
+
+.empty-state {
+  padding: 0.35rem 0 0.15rem;
 }
 
 @keyframes rise {

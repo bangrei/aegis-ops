@@ -200,7 +200,14 @@ function EvidenceLibrary() {
         <h2>Library</h2>
         {loading && <p className="muted">Loading…</p>}
         {!loading && rows.length === 0 && (
-          <p className="muted">No evidence uploaded yet.</p>
+          <div className="empty-state">
+            <p className="muted">
+              No evidence yet. Fresh Compose seeds a sample privacy-notice file
+              for Acme (GDPR-03). If this library is empty, recreate volumes (
+              <span className="mono">docker compose down -v</span>) or upload a
+              file above.
+            </p>
+          </div>
         )}
         {rows.length > 0 && (
           <table className="data-table">
