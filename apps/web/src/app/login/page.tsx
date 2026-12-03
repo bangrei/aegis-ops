@@ -1,10 +1,11 @@
 import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { LoginClient } from "./login-client";
 
 /**
- * /login kicks off Keycloak OIDC via NextAuth.
- * Already-authenticated users land back on home.
+ * /login kicks off Keycloak OIDC via NextAuth (client CSRF POST).
+ * Already-authenticated users land in the workspace.
  */
 export default async function LoginPage() {
   const session = await getServerSession(authOptions);
@@ -12,7 +13,5 @@ export default async function LoginPage() {
     redirect("/app");
   }
 
-  redirect(
-    `/api/auth/signin/keycloak?callbackUrl=${encodeURIComponent("/app")}`,
-  );
+  return <LoginClient />;
 }

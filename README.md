@@ -33,6 +33,15 @@ docker compose down -v
 docker compose up --build -d
 ```
 
+If Compose bridge networking cannot pass container↔container TCP (DNS resolves, `nc`/`curl` to `postgres`/`redis`/`keycloak` time out — common on some nested/cloud VMs), use the host-network override:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.host.yml down -v
+docker compose -f docker-compose.yml -f docker-compose.host.yml up --build -d
+```
+
+With that override, leave `KEYCLOAK_INTERNAL_URL` unset or set it equal to `KEYCLOAK_ISSUER` (loopback). Service ports below are unchanged.
+
 ### Ports
 
 | Service | URL |
@@ -54,6 +63,8 @@ docker compose up --build -d
 | Realm auditor | web login | `auditor` | `auditor` |
 
 Realm users map to seed tenant `acme` via the `tenant_id` user attribute.
+
+`/login` starts Keycloak via NextAuth’s client `signIn` (CSRF POST). The realm client includes the Keycloak 26 **`basic`** scope so access tokens carry `sub` for API upserts.
 
 ## Controls & evidence (Phase 2)
 

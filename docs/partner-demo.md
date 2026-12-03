@@ -12,6 +12,13 @@ docker compose up --build -d
 
 Wait until Keycloak + API are healthy, then open http://localhost:3000.
 
+If Compose bridge networking cannot pass container↔container TCP (DNS resolves, connects time out), use the host-network override instead:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.host.yml down -v
+docker compose -f docker-compose.yml -f docker-compose.host.yml up --build -d
+```
+
 | Service | URL |
 |---------|-----|
 | Web / workspace | http://localhost:3000 → `/app` |

@@ -1,0 +1,54 @@
+# Override for environments where Docker bridge networking drops
+# container↔container TCP (DNS resolves, connect times out).
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.host.yml down -v
+#   docker compose -f docker-compose.yml -f docker-compose.host.yml up --build -d
+#
+# With host networking, service hostnames (postgres/redis/keycloak) do not resolve
+# inside containers — point everything at 127.0.0.1 / localhost.
+# Also set KEYCLOAK_INTERNAL_URL equal to KEYCLOAK_ISSUER (see .env.example).
+
+services:
+  postgres:
+    network_mode: host
+    ports: !reset []
+
+  redis:
+    network_mode: host
+    ports: !reset []
+
+  mailhog:
+    network_mode: host
+    ports: !reset []
+
+  keycloak:
+    network_mode: host
+    ports: !reset []
+
+  api:
+    network_mode: host
+    ports: !reset []
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-aegis}:${POSTGRES_PASSWORD:-aegis}@127.0.0.1:5432/${POSTGRES_DB:-aegis_ops}
+      REDIS_URL: redis://127.0.0.1:6379
+      KEYCLOAK_JWKS_URI: ${KEYCLOAK_JWKS_URI:-http://127.0.0.1:8080/realms/aegis-ops/protocol/openid-connect/certs}
+      SMTP_HOST: ${SMTP_HOST:-127.0.0.1}
+
+  web:
+    network_mode: host
+    ports: !reset []
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000}
+        NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:3000}
+        KEYCLOAK_ISSUER: ${KEYCLOAK_ISSUER:-http://localhost:8080/realms/aegis-ops}
+        # Host network: talk to Keycloak on the host loopback, not the bridge DNS name
+        KEYCLOAK_INTERNAL_URL: ${KEYCLOAK_ISSUER:-http://localhost:8080/realms/aegis-ops}
+        KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-aegis-ops-web}
+        KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:-aegis-ops-web-secret}
+        NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-change-me-in-production-use-openssl-rand}
+    environment:
+      KEYCLOAK_INTERNAL_URL: ${KEYCLOAK_ISSUER:-http://localhost:8080/realms/aegis-ops}
+      API_INTERNAL_URL: http://127.0.0.1:4000
