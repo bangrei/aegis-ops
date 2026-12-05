@@ -1,7 +1,9 @@
 /**
- * Proves JobsWorkersService receives constructor deps under `tsx` (dev:api),
- * which does not emit design:paramtypes. Does not require Redis/Postgres:
- * onModuleInit is stubbed after DI is checked so BullMQ never connects.
+ * Proves JobsWorkersService receives constructor deps under `tsx` via explicit
+ * `@Inject` (tsx/esbuild does not emit design:paramtypes). App `start:dev`
+ * itself uses tsc-watch → node so controllers do not need that workaround.
+ * Does not require Redis/Postgres: onModuleInit is stubbed after DI is checked
+ * so BullMQ never connects.
  *
  * Full listen still needs Redis + Postgres (see README / docker compose).
  */
