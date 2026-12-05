@@ -215,6 +215,7 @@ packages/shared   Shared types
 ## Local development (without Compose for apps)
 
 ```bash
+cp .env.example .env   # must include NEXTAUTH_URL + NEXTAUTH_SECRET
 npm install
 docker compose up -d postgres redis keycloak mailhog
 # unset KEYCLOAK_INTERNAL_URL (or set it equal to KEYCLOAK_ISSUER) for host Node
@@ -225,6 +226,8 @@ npm run dev:web
 ```
 
 `npm run dev:api` compiles with `tsc` (`emitDecoratorMetadata`) via `tsc-watch`, then runs `node dist/main.js`. Do **not** run the API under bare `tsx` / `tsx watch`: esbuild does not emit `design:paramtypes`, Nest leaves controller deps `undefined`, and authenticated routes such as `GET /dashboard/coverage` return `{"statusCode":500,"message":"Internal server error"}` (web `/app` shows that message after login). Compose images already use compiled `dist/`, so they are unaffected.
+
+`npm run dev:web` loads the **repo-root** `.env` (via `apps/web/next.config.ts`) so NextAuth sees `NEXTAUTH_URL` / `NEXTAUTH_SECRET`. Without those, login may appear to work while logout hits Keycloak with no `id_token_hint` and NextAuth logs `NO_SECRET` / `JWT_SESSION_ERROR` (decryption failed). After setting the secret, clear site cookies for `localhost:3000` once (stale cookies were encrypted with a different key).
 
 ## What’s in / out of scope
 

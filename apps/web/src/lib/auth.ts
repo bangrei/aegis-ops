@@ -84,7 +84,11 @@ async function refreshAccessToken(token: {
 }
 
 export function getKeycloakLogoutUrl(idToken?: string, redirectUri?: string) {
+  // Keycloak 18+ returns 400 when post_logout_redirect_uri is set without
+  // id_token_hint unless client_id is also present (common when the NextAuth
+  // JWT cookie cannot be decrypted and we have no id token).
   const params = new URLSearchParams({
+    client_id: process.env.KEYCLOAK_CLIENT_ID ?? "aegis-ops-web",
     post_logout_redirect_uri:
       redirectUri ?? process.env.NEXTAUTH_URL ?? "http://localhost:3000",
   });
