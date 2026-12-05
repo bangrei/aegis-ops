@@ -224,6 +224,8 @@ npm run dev:web
 # optional: stripe listen --forward-to localhost:4000/billing/webhook
 ```
 
+`npm run dev:api` compiles with `tsc` (`emitDecoratorMetadata`) via `tsc-watch`, then runs `node dist/main.js`. Do **not** run the API under bare `tsx` / `tsx watch`: esbuild does not emit `design:paramtypes`, Nest leaves controller deps `undefined`, and authenticated routes such as `GET /dashboard/coverage` return `{"statusCode":500,"message":"Internal server error"}` (web `/app` shows that message after login). Compose images already use compiled `dist/`, so they are unaffected.
+
 ## What’s in / out of scope
 
 **Included:** Keycloak OIDC, JWT APIs, GDPR + ISO pack, evidence upload + hash, coverage, async audit ZIP export, vendor register, overdue reminder stubs (Mailhog), Stripe Starter/Growth Checkout + Portal + webhook entitlements, Compose volumes, partner demo runbook + richer Acme seed.
