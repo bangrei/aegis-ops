@@ -1,10 +1,28 @@
+import { existsSync } from "fs";
 import type { NextAuthOptions } from "next-auth";
 import KeycloakProvider from "next-auth/providers/keycloak";
 
 const publicIssuer =
   process.env.KEYCLOAK_ISSUER ?? "http://localhost:8080/realms/aegis-ops";
-/** Server-side base for token/userinfo/JWKS inside Docker (defaults to public issuer). */
-const internalIssuer = process.env.KEYCLOAK_INTERNAL_URL ?? publicIssuer;
+
+/**
+ * Server-side Keycloak base for token/userinfo/JWKS.
+ * Compose bridge sets KEYCLOAK_INTERNAL_URL=http://keycloak:8080/... ; that
+ * hostname does not resolve on the host. After next.config loads the repo-root
+ * `.env`, host `npm run dev:web` would otherwise hit `keycloak` during the
+ * OAuth code exchange and NextAuth redirects to `/login?error=OAuthCallback`.
+ */
+function resolveInternalIssuer(publicBase: string): string {
+  const raw = process.env.KEYCLOAK_INTERNAL_URL?.trim();
+  if (!raw) return publicBase;
+  const inDocker = existsSync("/.dockerenv");
+  if (!inDocker && /^https?:\/\/keycloak(?::\d+)?(?:\/|$)/i.test(raw)) {
+    return publicBase;
+  }
+  return raw;
+}
+
+const internalIssuer = resolveInternalIssuer(publicIssuer);
 
 type AccessClaims = {
   realm_access?: { roles?: string[] };
