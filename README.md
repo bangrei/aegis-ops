@@ -229,6 +229,8 @@ npm run dev:web
 
 `npm run dev:web` loads the **repo-root** `.env` (via `apps/web/next.config.ts`) so NextAuth sees `NEXTAUTH_URL` / `NEXTAUTH_SECRET`. Without those, login may appear to work while logout hits Keycloak with no `id_token_hint` and NextAuth logs `NO_SECRET` / `JWT_SESSION_ERROR` (decryption failed). After setting the secret, clear site cookies for `localhost:3000` once (stale cookies were encrypted with a different key).
 
+Do **not** point `KEYCLOAK_INTERNAL_URL` at the Compose DNS name `keycloak` when running Next on the host — the OAuth code exchange cannot reach it and you get `/login?error=OAuthCallback`. Leave it unset (or equal to `KEYCLOAK_ISSUER`); Compose sets the internal URL inside the web container.
+
 ## What’s in / out of scope
 
 **Included:** Keycloak OIDC, JWT APIs, GDPR + ISO pack, evidence upload + hash, coverage, async audit ZIP export, vendor register, overdue reminder stubs (Mailhog), Stripe Starter/Growth Checkout + Portal + webhook entitlements, Compose volumes, partner demo runbook + richer Acme seed.
